@@ -369,7 +369,7 @@
 
                 <!-- Copy UPI ID Option -->
                 <div class="bg-amber-50 border border-amber-200 rounded-xl py-2.5 px-3 flex items-center justify-between text-xs text-slate-700">
-                    <span class="font-mono">UPI: <strong id="pay-modal-upi-text" class="text-slate-900">jeet099@ybl</strong></span>
+                    <span class="font-mono">UPI: <strong id="pay-modal-upi-text" class="text-slate-900">Q768639408@ybl</strong></span>
                     <button type="button" onclick="copyShopUpiId()" class="px-3 py-1 bg-white border border-amber-300 rounded-lg font-sans font-bold text-indigo-700 hover:bg-indigo-50 shadow-2xs">
                         Copy UPI ID
                     </button>
@@ -405,6 +405,12 @@
                     <div class="flex justify-between border-t border-slate-200 pt-2 text-sm"><span>Recharge Amount:</span><strong id="rcpt-paid" class="text-indigo-700"></strong></div>
                 </div>
 
+                <!-- Direct WhatsApp Order Notification Button -->
+                <a id="rcpt-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer"
+                   class="w-full py-3 px-4 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition bengali">
+                    <span>📲 দোকানের WhatsApp-এ অর্ডার পাঠান</span>
+                </a>
+
                 <div class="grid grid-cols-2 gap-2.5">
                     <button onclick="window.print()" class="py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
                         <i data-lucide="printer" class="w-4 h-4"></i> Print Coupon
@@ -432,23 +438,43 @@
 
         let config = JSON.parse(localStorage.getItem('narur_lucky_offer_config') || 'null') || {
             giftName: 'ব্লুটুথ হেডফোন / সারপ্রাইজ গিফট',
-            upiId: 'jeet099@ybl'
+            upiId: 'jeet099@ybl',
+            whatsappNumber: '917001474151'
         };
         if (config.upiId === 'Q768639408@ybl') {
             config.upiId = 'jeet099@ybl';
             localStorage.setItem('narur_lucky_offer_config', JSON.stringify(config));
         }
+        if (!config.whatsappNumber) {
+            config.whatsappNumber = '917001474151';
+        }
 
         let transactions = JSON.parse(localStorage.getItem('narur_lucky_txs') || '[]');
         let pastWinners = JSON.parse(localStorage.getItem('narur_lucky_winners') || '[]');
+
+        const RECHARGE_TOPIC = 'narur_cybercafe/v1/recharge_orders';
         let rechargeMqtt = null;
-        const RECHARGE_TOPIC = 'narur_cybercafe/v2/mobile_recharge_orders';
+
+        function buildWhatsAppOrderUrl(order) {
+            const msg = [
+                `*⚡ NEW MOBILE RECHARGE ORDER*`,
+                `*NARUR CYBERCAFE / Sp Enterprise*`,
+                `--------------------------`,
+                `👤 *Customer:* ${order.customerName}`,
+                `📱 *Number:* ${order.number}`,
+                `📡 *Operator:* ${order.operator} (${order.serviceType})`,
+                `💰 *Amount:* ₹${order.mrp.toFixed(2)}`,
+                `🎟️ *Lucky Coupon:* ${order.couponCode}`,
+                `🆔 *Order ID:* #${order.id}`,
+                `--------------------------`,
+                `আমি পেমেন্ট সম্পন্ন করেছি, অনুগ্রহ করে নম্বরটি রিচার্জ করে দিন।`
+            ].join('\n');
+            const waPhone = (config.whatsappNumber || '917001474151').replace(/[^0-9]/g, '');
+            return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+        }
 
         function connectRechargeLiveSync() {
-            const href = window.location.href || '';
-            if (href.startsWith('about:') || href.startsWith('blob:') || window.location.protocol === 'file:' || typeof mqtt === 'undefined') {
-                return;
-            }
+            if (typeof mqtt === 'undefined') return;
             try {
                 const cid = 'narur_rcg_' + Math.random().toString(36).substring(2, 9);
                 rechargeMqtt = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
@@ -717,8 +743,8 @@
             document.getElementById('pay-modal-net').textContent = `₹${mrp.toFixed(2)}`;
             document.getElementById('pay-modal-upi-text').textContent = config.upiId;
 
-            // Set Personal QR Code for SURAJIT GHOSH (jeet099@ybl)
-            const baseParams = `pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent('SURAJIT GHOSH')}&am=${mrp.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Recharge ' + num)}`;
+            // Set Merchant QR Code for Sp enterprise (Q768639408@ybl)
+            const baseParams = `pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent('Sp enterprise')}&am=${mrp.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Recharge ' + num)}`;
             const fullUpiString = `upi://pay?${baseParams}`;
 
             const qrBox = document.getElementById('pay-modal-qr-box');
@@ -755,7 +781,7 @@
             }
             const a = document.createElement('a');
             a.href = dataUrl;
-            a.download = `SURAJIT_GHOSH_PAY_RS_${pendingOrder ? pendingOrder.mrp : 'QR'}.png`;
+            a.download = `SP_ENTERPRISE_PAY_RS_${pendingOrder ? pendingOrder.mrp : 'QR'}.png`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -783,7 +809,11 @@
             }
             syncBannerUI();
 
-            // Show Receipt with Lucky Coupon
+            // Show Receipt with Lucky Coupon & WhatsApp Link
+            const waUrl = buildWhatsAppOrderUrl(pendingOrder);
+            const waBtn = document.getElementById('rcpt-whatsapp-btn');
+            if (waBtn) waBtn.href = waUrl;
+
             document.getElementById('rcpt-tx-id').textContent = `TXN ID: #${pendingOrder.id} • ${pendingOrder.date}`;
             document.getElementById('rcpt-coupon-code').textContent = pendingOrder.couponCode;
             document.getElementById('rcpt-gift-name').textContent = config.giftName;
@@ -796,6 +826,11 @@
             document.getElementById('modal-receipt-step').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
             showToast(`রিচার্জ সাবমিট হয়েছে! কুপন: ${pendingOrder.couponCode}`, 'success');
+
+            // Automatically open WhatsApp to send order details to 7001474151
+            setTimeout(() => {
+                window.open(waUrl, '_blank');
+            }, 600);
         }
 
         function markOrderRecharged(idx) {
@@ -927,6 +962,9 @@
         function viewSavedReceipt(idx) {
             const tx = transactions[idx];
             if (!tx) return;
+            const waBtn = document.getElementById('rcpt-whatsapp-btn');
+            if (waBtn) waBtn.href = buildWhatsAppOrderUrl(tx);
+
             document.getElementById('rcpt-tx-id').textContent = `TXN ID: #${tx.id} • ${tx.date}`;
             document.getElementById('rcpt-coupon-code').textContent = tx.couponCode;
             document.getElementById('rcpt-gift-name').textContent = config.giftName;
