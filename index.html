@@ -774,7 +774,14 @@
             document.body.removeChild(a);
             showToast('QR ছবি সেভ হয়েছে! এবার PhonePe/Paytm-এ Scan -> Upload from Gallery দিন।', 'success');
         }
-            if (event) event.preventDefault();
+
+        function launchUpiApp(appName, event) {
+            if (!pendingOrder) return;
+            const isMerchantQr = /^Q\d+@/i.test(config.upiId);
+            if (isMerchantQr) {
+                if (event) event.preventDefault();
+                showToast('মার্চেন্ট QR আইডিতে সরাসরি লিঙ্ক কাজ করে না—উপরের "QR ছবি সেভ করুন" বাটনে ক্লিক করে গ্যালারি থেকে স্ক্যান করুন!', 'info');
+            }
         }
 
         function copyShopUpiId() {
