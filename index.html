@@ -14,6 +14,9 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- QRCode.js for Merchant QR Gallery Scan -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
     <!-- MQTT.js for Live Customer-to-Shop Recharge Order Alerts -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
@@ -347,29 +350,38 @@
                 <div>
                     <p class="text-xs text-slate-500 bengali">রিচার্জ নম্বর: <strong id="pay-modal-number" class="text-slate-900"></strong> (<span id="pay-modal-op"></span>)</p>
                     <h3 id="pay-modal-net" class="text-3xl font-extrabold text-indigo-700 mt-1">₹0.00</h3>
-                    <p class="text-xs font-bold text-amber-600 mt-1 bengali">
-                        🎁 নিচের যেকোনো অ্যাপে ক্লিক করে সরাসরি পেমেন্ট করুন!
+                    <p class="text-[11px] font-bold text-amber-700 mt-1 bengali">
+                        ⚠️ মার্চেন্ট UPI নিয়ম অনুযায়ী QR ছবি সেভ করে PhonePe/Paytm গ্যালারি থেকে স্ক্যান করুন:
                     </p>
                 </div>
 
-                <!-- Direct PhonePe / Paytm / GPay / UPI App Buttons -->
-                <div class="space-y-2.5 text-left">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center bengali">পেমেন্ট অ্যাপ বেছে নিন (Direct Pay)</p>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <a id="btn-pay-phonepe" href="#" onclick="launchUpiApp('phonepe', event)" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#5f259f] hover:bg-[#4c1d80] text-white font-bold text-sm shadow-sm transition">
-                            <span class="w-6 h-6 rounded-full bg-white text-[#5f259f] font-extrabold text-xs flex items-center justify-center">Pe</span>
+                <!-- Merchant QR Box + Save QR Button (Works 100% with PhonePe/Paytm Gallery Scan) -->
+                <div class="bg-slate-50 border-2 border-dashed border-indigo-200 rounded-2xl p-3 flex flex-col items-center gap-2">
+                    <div id="pay-modal-qr-box" class="bg-white p-2 rounded-xl shadow-xs"></div>
+                    <button type="button" onclick="downloadPaymentQrImage()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition bengali">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>QR ছবি সেভ করুন (গ্যালারি থেকে স্ক্যানের জন্য)</span>
+                    </button>
+                </div>
+
+                <!-- Direct PhonePe / Paytm / GPay / UPI App Buttons (Works with Personal UPI ID) -->
+                <div class="space-y-1.5 text-left">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center bengali">অথবা সরাসরি অ্যাপ খুলুন (Personal UPI-এর জন্য)</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <a id="btn-pay-phonepe" href="#" onclick="launchUpiApp('phonepe', event)" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#5f259f] hover:bg-[#4c1d80] text-white font-bold text-xs shadow-sm transition">
+                            <span class="w-5 h-5 rounded-full bg-white text-[#5f259f] font-extrabold text-[10px] flex items-center justify-center">Pe</span>
                             <span>PhonePe</span>
                         </a>
-                        <a id="btn-pay-paytm" href="#" onclick="launchUpiApp('paytm', event)" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#00baf2] hover:bg-[#009ecb] text-white font-bold text-sm shadow-sm transition">
-                            <span class="w-6 h-6 rounded-full bg-white text-[#002970] font-extrabold text-[10px] flex items-center justify-center">Pay</span>
+                        <a id="btn-pay-paytm" href="#" onclick="launchUpiApp('paytm', event)" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#00baf2] hover:bg-[#009ecb] text-white font-bold text-xs shadow-sm transition">
+                            <span class="w-5 h-5 rounded-full bg-white text-[#002970] font-extrabold text-[9px] flex items-center justify-center">Pay</span>
                             <span>Paytm</span>
                         </a>
-                        <a id="btn-pay-gpay" href="#" onclick="launchUpiApp('gpay', event)" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition">
-                            <span class="w-6 h-6 rounded-full bg-white text-blue-600 font-extrabold text-xs flex items-center justify-center">G</span>
+                        <a id="btn-pay-gpay" href="#" onclick="launchUpiApp('gpay', event)" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition">
+                            <span class="w-5 h-5 rounded-full bg-white text-blue-600 font-extrabold text-[10px] flex items-center justify-center">G</span>
                             <span>Google Pay</span>
                         </a>
-                        <a id="btn-pay-any" href="#" onclick="launchUpiApp('any', event)" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-sm transition">
-                            <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <a id="btn-pay-any" href="#" onclick="launchUpiApp('any', event)" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs transition">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
                             <span>Other UPI</span>
                         </a>
                     </div>
@@ -715,10 +727,25 @@
 
             // Set Direct Deep Links for PhonePe, Paytm, GPay & Standard UPI
             const baseParams = `pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent('NARUR CYBERCAFE')}&am=${mrp.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Recharge ' + num)}`;
+            const fullUpiString = `upi://pay?${baseParams}`;
+
+            const qrBox = document.getElementById('pay-modal-qr-box');
+            if (qrBox && typeof QRCode !== 'undefined') {
+                qrBox.innerHTML = '';
+                new QRCode(qrBox, {
+                    text: fullUpiString,
+                    width: 140,
+                    height: 140,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+
             document.getElementById('btn-pay-phonepe').href = `phonepe://pay?${baseParams}`;
             document.getElementById('btn-pay-paytm').href = `paytmmp://pay?${baseParams}`;
             document.getElementById('btn-pay-gpay').href = `tez://upi/pay?${baseParams}`;
-            document.getElementById('btn-pay-any').href = `upi://pay?${baseParams}`;
+            document.getElementById('btn-pay-any').href = fullUpiString;
 
             document.getElementById('modal-pay-step').classList.remove('hidden');
             document.getElementById('modal-receipt-step').classList.add('hidden');
@@ -726,23 +753,27 @@
             if (window.lucide) lucide.createIcons();
         });
 
-        function launchUpiApp(appType, event) {
-            if (!pendingOrder) return;
-            const baseParams = `pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent('NARUR CYBERCAFE')}&am=${pendingOrder.mrp.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Recharge ' + pendingOrder.number)}`;
-            const deepLinks = {
-                phonepe: `phonepe://pay?${baseParams}`,
-                paytm: `paytmmp://pay?${baseParams}`,
-                gpay: `tez://upi/pay?${baseParams}`,
-                any: `upi://pay?${baseParams}`
-            };
-            const targetUrl = deepLinks[appType] || deepLinks.any;
-            showToast('পেমেন্ট অ্যাপ খোলা হচ্ছে... পেমেন্ট শেষে নিচের সবুজ বাটনে চাপুন!', 'info');
-            window.location.href = targetUrl;
-            if (appType !== 'any') {
-                setTimeout(() => {
-                    window.location.href = `upi://pay?${baseParams}`;
-                }, 1200);
+        function downloadPaymentQrImage() {
+            const qrCanvas = document.querySelector('#pay-modal-qr-box canvas');
+            const qrImg = document.querySelector('#pay-modal-qr-box img');
+            let dataUrl = '';
+            if (qrCanvas) {
+                dataUrl = qrCanvas.toDataURL('image/png');
+            } else if (qrImg && qrImg.src) {
+                dataUrl = qrImg.src;
             }
+            if (!dataUrl) {
+                showToast('QR তৈরি হচ্ছে, ১ সেকেন্ড পর আবার চেষ্টা করুন!', 'info');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `NARUR_PAY_RS_${pendingOrder ? pendingOrder.mrp : 'QR'}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('QR ছবি সেভ হয়েছে! এবার PhonePe/Paytm-এ Scan -> Upload from Gallery দিন।', 'success');
+        }
             if (event) event.preventDefault();
         }
 
